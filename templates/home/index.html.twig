@@ -1,0 +1,197 @@
+{% extends 'menu.html.twig' %}
+
+{% block title %}BOUTIQUE
+{% endblock %}
+
+{% block body %}
+    <div class="row layout-top-spacing">
+        <div class="col-lg-3 col-md-3 col-sm-3 mb-4">
+            <input id="search-text" type="text" name="txt" placeholder="Recherche rapide" class="form-control"
+                   required="">
+        </div>
+
+        <div class="col-lg-2 col-md-3 col-sm-3 mb-4">
+            <button id="clear-filters" type="button" class="btn btn-outline-secondary w-100">Effacer les filtres</button>
+        </div>
+
+        <!-- Filtre par catégorie  -->
+        <div class="col-xl-2 col-lg-3 col-md-3 col-sm-3 mb-4 ms-auto">
+            <select name="cat" class="form-select form-select" aria-label="Default select example" id="categorie">
+                <option selected="">Toutes categories</option>
+                {% for categorie in categories %}
+                    <option value="{{ categorie.id }}">{{ categorie.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Filtre prix  -->
+        <div class="col-lg-2 col-md-3 col-sm-6 mb-4">
+            <input type="number" name="prix_min" id="prix_min" class="form-control" placeholder="Prix min">
+        </div>
+        <div class="col-lg-2 col-md-3 col-sm-6 mb-4">
+            <input type="number" name="prix_max" id="prix_max" class="form-control" placeholder="Prix max">
+        </div>
+
+        <!-- Tri -->
+        <div class="col-xl-2 col-lg-3 col-md-3 col-sm-3 mb-4">
+            <select class="form-select form-select" aria-label="Default select example" id="tri">
+                <option selected="">Trier par</option>
+                <option value="prix_asc">Prix croissant</option>
+                <option value="prix_desc">Prix décroissant</option>
+                <option value="date">Date d'ajout</option>
+            </select>
+        </div>
+
+    </div>
+    <div class="row mb-3">
+        <div class="col-12 d-flex align-items-center">
+            <strong>Résultats :</strong>
+            <span id="result-count" class="ms-2">{{ filters|length }}</span>
+            <div id="aria-status" aria-live="polite" class="visually-hidden">{{ filters|length }} {{ filters|length > 1 ? 'résultats' : 'résultat' }}</div>
+        </div>
+    </div>
+
+    <div class="row" id="product-container" aria-busy="false">
+        {# Use the same partial that the AJAX endpoint returns so initial render matches AJAX updated view #}
+        {% include 'home/_liste.html.twig' with {'filters': filters} %}
+        <div id="loading-spinner" class="w-100 text-center my-4" style="display:none;">
+            <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+            <div class="mt-2">Chargement...</div>
+        </div>
+
+        <div id="no-results" class="w-100 text-center my-4" style="display:none;">
+            <p class="text-muted">Aucun produit trouvé. Essayez d'ajuster vos filtres.</p>
+        </div>
+        <button id="scrollToTop" title="Remonter" class="btn btn-primary rounded-circle shadow"
+                style="position: fixed; bottom: 100px; right: 30px; display: none; z-index: 999;">
+            ↑
+        </button>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    <script type="text/javascript">
+        function debounce(func, delay) {
+            let timer;
+            return function (...args) {
+                clearTimeout(timer);
+                timer = setTimeout(() => func.apply(this, args), delay);
+            };
+        }
+
+        const debouncedFetch = debounce(fetchProduits, 600);
+
+        function setLoading(isLoading) {
+            const spinner = document.getElementById('loading-spinner');
+            const noResults = document.getElementById('no-results');
+            const inputs = ['categorie','prix_min','prix_max','tri','search-text','clear-filters'];
+            spinner.style.display = isLoading ? 'block' : 'none';
+            noResults.style.display = 'none';
+            inputs.forEach(id => {
+                const el = document.getElementById(id);
+                if(!el) return;
+                el.disabled = isLoading;
+            });
+            document.getElementById('product-container').setAttribute('aria-busy', isLoading ? 'true' : 'false');
+        }
+
+        function fetchProduits() {
+            const value = document.getElementById('categorie');
+            const categorie = value.options[value.selectedIndex].value;
+            const prix_min = document.getElementById('prix_min').value;
+            const prix_max = document.getElementById('prix_max').value;
+            const tri = document.getElementById('tri').value;
+            const search = document.getElementById('search-text').value;
+
+            const params = new URLSearchParams({
+                categorie,
+                prix_min,
+                prix_max,
+                tri,
+                search
+            });
+            setLoading(true);
+            fetch('{{ path("produits_liste") }}?' + params.toString(), {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+                .then(response => {
+                    if (!response.ok) throw new Error('Erreur réseau');
+                    return response.text();
+                })
+                .then(html => {
+                    // Parse returned HTML and extract product items
+                    const container = document.getElementById('product-container');
+                    // Preserve spinner and no-results elements if present
+                    const spinner = document.getElementById('loading-spinner');
+                    const noResults = document.getElementById('no-results');
+                    // Replace only product items
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = html;
+                    const items = tmp.querySelectorAll('.product-item');
+                    // Clear current product items
+                    Array.from(container.querySelectorAll('.product-item')).forEach(n => n.remove());
+                    // Insert new items
+                    items.forEach(item => container.insertBefore(item, spinner || noResults));
+
+                    const count = items.length;
+                    document.getElementById('result-count').textContent = count;
+                    document.getElementById('aria-status').textContent = count + (count > 1 ? ' résultats' : ' résultat');
+                    if (count === 0) {
+                        noResults.style.display = 'block';
+                    } else {
+                        noResults.style.display = 'none';
+                    }
+                })
+                .catch(err => {
+                    const noResults = document.getElementById('no-results');
+                    noResults.style.display = 'block';
+                    noResults.innerHTML = '<p class="text-danger">Impossible de charger les produits. Réessayez.</p>';
+                })
+                .finally(() => {
+                    setLoading(false);
+                });
+        }
+
+
+        document.getElementById('categorie').addEventListener('change', fetchProduits);
+        document.getElementById('prix_min').addEventListener('input', debouncedFetch);
+        document.getElementById('prix_max').addEventListener('input', debouncedFetch);
+        document.getElementById('tri').addEventListener('change', fetchProduits);
+        document.getElementById('search-text').addEventListener('input', debouncedFetch);
+        document.getElementById('search-text').addEventListener('keyup', function (e) {
+            if (e.key === 'Enter') {
+                fetchProduits();
+            }
+        });
+
+        document.getElementById('clear-filters').addEventListener('click', function () {
+            document.getElementById('categorie').selectedIndex = 0;
+            document.getElementById('prix_min').value = '';
+            document.getElementById('prix_max').value = '';
+            document.getElementById('tri').selectedIndex = 0;
+            document.getElementById('search-text').value = '';
+            fetchProduits();
+        });
+
+        const scrollBtn = document.getElementById('scrollToTop');
+
+        // Afficher le bouton après un certain scroll
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 200) {
+                scrollBtn.style.display = 'block';
+            } else {
+                scrollBtn.style.display = 'none';
+            }
+        });
+
+        // Scroll vers le haut en douceur
+        scrollBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+    </script>
+{% endblock %}

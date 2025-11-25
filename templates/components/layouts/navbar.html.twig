@@ -1,0 +1,165 @@
+<div class="header-container">
+    <header class="header navbar navbar-expand-sm expand-header">
+        <ul class="navbar-item theme-brand flex-row  text-center">
+            {% if entreprise %}
+                <li class="nav-item theme-logo">
+                    <a href="#">
+                        <img src="{{ asset('images/logo.jpg') }}" class="navbar-logo" alt="">
+                    </a>
+                </li>
+                <li class="nav-item theme-text">
+                    <a href="{{ path('hero') }}" class="nav-link" style="color: #E8BA27"> {{ entreprise.entreprise.name|upper }} </a>
+                </li>
+            {% endif %}
+
+        </ul>   
+
+        <div class="d-flex align-items-center gap-4 d-none d-lg-flex">
+            {% if entreprise.entreprise.address %}
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-map-marker-alt" style="font-size: 20px; color: #E8BA27"></i>
+                    <span class="text-white small">{{ entreprise.entreprise.address }}</span>
+                </div>
+            {% endif %}
+
+            {% if entreprise.entreprise.address %}
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-phone-alt" style="font-size: 20px; color: #E8BA27;"></i>
+                    <span class="text-white small">{{ entreprise.entreprise.contact }}</span>
+                </div>
+            {% endif %}
+            {% if entreprise.entreprise.services %}
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-envelope" style="font-size: 20px; color: #E8BA27;"></i>
+                    <span class="text-white small">{{ entreprise.entreprise.services }}</span>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Mobile menu toggle (visible on small screens) -->
+        <button class="btn btn-link d-lg-none ms-2" id="mobileMenuToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Ouvrir le menu">
+            <i class="bi bi-list" style="font-size: 1.6rem;"></i>
+        </button>
+
+        <ul class="navbar-item flex-row ms-lg-auto ms-0 action-area d-none d-lg-flex">
+            <li class="nav-item theme-toggle-item">
+                <a href="javascript:void(0);" class="nav-link theme-toggle" id="themeToggle">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewbox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                         class="feather feather-moon dark-mode">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewbox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                         class="feather feather-sun light-mode">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </a>
+            </li>
+        </ul>
+
+        <!-- Mobile collapsible menu -->
+        <div id="mobileMenu" class="mobile-nav d-lg-none" hidden>
+            <div class="mobile-nav-inner p-3">
+                {% if entreprise %}
+                    <div class="mb-2">
+                        <a href="{{ path('hero') }}" class="d-flex align-items-center gap-2">
+                            <img src="{{ asset('images/logo.jpg') }}" alt="logo" style="height:36px; width:auto; object-fit:cover;">
+                            <strong style="color:#E8BA27">{{ entreprise.entreprise.name|upper }}</strong>
+                        </a>
+                    </div>
+                {% endif %}
+                <div class="mb-2">
+                    {% if entreprise.entreprise.address %}
+                        <div class="d-flex align-items-center gap-2 small"><i class="fas fa-map-marker-alt"></i> {{ entreprise.entreprise.address }}</div>
+                    {% endif %}
+                    {% if entreprise.entreprise.contact %}
+                        <div class="d-flex align-items-center gap-2 small"><i class="fas fa-phone-alt"></i> {{ entreprise.entreprise.contact }}</div>
+                    {% endif %}
+                    {% if entreprise.entreprise.services %}
+                        <div class="d-flex align-items-center gap-2 small"><i class="fas fa-envelope"></i> {{ entreprise.entreprise.services }}</div>
+                    {% endif %}
+                </div>
+                <div class="mt-2">
+                    <button id="mobileThemeToggle" class="btn btn-outline-secondary w-100">Basculer le thème</button>
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .mobile-nav { background: rgba(255,255,255,0.98); position: absolute; top: 100%; right: 0; left: 0; z-index: 1050; box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+            .mobile-nav .mobile-nav-inner { max-width: 540px; margin: 0 auto; }
+            @media (prefers-color-scheme: dark) {
+                .mobile-nav { background: rgba(10,10,15,0.95); color: #e6edf3; }
+            }
+        </style>
+
+        <script>
+            (function(){
+                const toggle = document.getElementById('mobileMenuToggle');
+                const menu = document.getElementById('mobileMenu');
+                const mobileThemeToggle = document.getElementById('mobileThemeToggle');
+                const overlay = document.querySelector('.overlay');
+
+                function openMobileMenu(){
+                    if(!menu) return;
+                    menu.removeAttribute('hidden');
+                    if(toggle) toggle.setAttribute('aria-expanded','true');
+                    if(overlay) overlay.classList.add('active');
+                    // prevent background scrolling when menu is open
+                    try { document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden'; } catch(e){}
+                }
+
+                function closeMobileMenu(){
+                    if(!menu) return;
+                    menu.setAttribute('hidden','');
+                    if(toggle) toggle.setAttribute('aria-expanded','false');
+                    if(overlay) overlay.classList.remove('active');
+                    // restore scrolling
+                    try { document.body.style.overflow = ''; document.documentElement.style.overflow = ''; } catch(e){}
+                }
+
+                if(toggle && menu){
+                    toggle.addEventListener('click', function(e){
+                        e.stopPropagation();
+                        const isOpen = !menu.hasAttribute('hidden');
+                        if(isOpen){
+                            closeMobileMenu();
+                        } else {
+                            openMobileMenu();
+                        }
+                    });
+
+                    // Close when clicking outside (including overlay). If click target is outside menu and toggle, close.
+                    document.addEventListener('click', function(e){
+                        if(!menu.contains(e.target) && !toggle.contains(e.target)){
+                            closeMobileMenu();
+                        }
+                    });
+
+                    // If overlay is clicked directly, close menu
+                    if(overlay){
+                        overlay.addEventListener('click', function(e){
+                            closeMobileMenu();
+                        });
+                    }
+                }
+
+                if(mobileThemeToggle){
+                    mobileThemeToggle.addEventListener('click', function(){
+                        const themeBtn = document.getElementById('themeToggle');
+                        if(themeBtn) themeBtn.click();
+                    });
+                }
+            })();
+        </script>
+    </header>
+</div>

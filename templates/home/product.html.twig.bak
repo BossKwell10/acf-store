@@ -1,0 +1,5 @@
+{% extends 'menu.html.twig' %}
+
+{# Backup of product.html.twig before replacing Splide with Bootstrap carousel #}
+
+{{ include('home/product.html.twig') }}
